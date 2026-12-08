@@ -1,6 +1,7 @@
 """Analyze a CSV of job postings and summarize common technical skills."""
 from __future__ import annotations
 
+import re
 import sys
 from pathlib import Path
 
@@ -43,8 +44,10 @@ def count_skills(jobs: pd.DataFrame) -> pd.DataFrame:
     text = (jobs["title"].astype(str) + " " + jobs["description"].astype(str)).str.lower()
     rows = []
     for skill in SKILLS:
-        # Count postings containing the skill, not every repeated mention.
-        count = int(text.str.contains(skill.lower(), regex=False).sum())
+        # Count postings containing the skill as a whole word (plural allowed), not every repeated
+        # mention (so "java" does not match "javascript" and "git" not "digital").
+        pattern = r"(?<![a-z0-9])" + re.escape(skill.lower()) + r"s?(?![a-z0-9])"
+        count = int(text.str.contains(pattern, regex=True).sum())
         if count:
             rows.append({"skill": skill, "job_postings": count})
 
